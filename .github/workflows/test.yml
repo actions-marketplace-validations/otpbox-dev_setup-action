@@ -1,0 +1,53 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  local-tests:
+    # The scripts must work on every GitHub-hosted runner OS the action can run on.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run the action's scripts against the mock API
+        shell: bash
+        run: bash test/run-local-tests.sh
+
+  # Runs the action itself (action.yml) against the mock API, the way a user's workflow would.
+  action-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Start the mock API
+        shell: bash
+        run: |
+          node test/mock-server.mjs 0 ok > mock.log 2>&1 &
+          for _ in $(seq 1 50); do grep -q MOCK_LISTENING mock.log && break; sleep 0.1; done
+          echo "MOCK_PORT=$(grep -o 'MOCK_LISTENING [0-9]*' mock.log | awk '{print $2}')" >> "$GITHUB_ENV"
+      - name: Run the action
+        id: otpbox
+        uses: ./
+        with:
+          api-key: good-key
+          base-url: http://127.0.0.1:${{ env.MOCK_PORT }}
+          min-remaining: 5
+      - name: Check outputs and exported key
+        shell: bash
+        run: |
+          test "${{ steps.otpbox.outputs.plan }}" = "free"
+          test "${{ steps.otpbox.outputs.used }}" = "12"
+          test "${{ steps.otpbox.outputs.quota-limit }}" = "200"
+          test "${{ steps.otpbox.outputs.remaining }}" = "188"
+          test "$OTPBOX_API_KEY" = "good-key"
+          echo "outputs ok"

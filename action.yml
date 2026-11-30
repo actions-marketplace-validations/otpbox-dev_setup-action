@@ -1,0 +1,46 @@
+name: 'OTPBox setup'
+description: 'Verify an OTPBox API key, export OTPBOX_API_KEY for later steps, and report the remaining monthly quota.'
+author: 'Harshil Shah'
+branding:
+  icon: 'mail'
+  color: 'blue'
+
+inputs:
+  api-key:
+    description: 'Your OTPBox API key. Pass it from a secret, e.g. api-key: ${{ secrets.OTPBOX_KEY }} - never hardcode it in the workflow file.'
+    required: true
+  base-url:
+    description: 'API origin override, for testing against a local or self-hosted OTPBox deployment.'
+    required: false
+    default: 'https://otpbox.io'
+  min-remaining:
+    description: 'Fail the job if the remaining monthly quota (quota-limit minus used) is below this number. Leave empty to skip the check - useful for an unlimited enterprise key, where the check is skipped automatically anyway.'
+    required: false
+    default: ''
+
+outputs:
+  plan:
+    description: "The key's plan: free, api_5k_monthly (Pro) or enterprise."
+    value: ${{ steps.verify.outputs.plan }}
+  used:
+    description: 'Requests used so far this billing cycle.'
+    value: ${{ steps.verify.outputs.used }}
+  quota-limit:
+    description: 'Requests allowed this period, or "unlimited" when there is no fixed limit.'
+    value: ${{ steps.verify.outputs.quota-limit }}
+  remaining:
+    description: 'Requests remaining this period (quota-limit minus used), or "unlimited".'
+    value: ${{ steps.verify.outputs.remaining }}
+
+runs:
+  using: 'composite'
+  steps:
+    - id: verify
+      shell: bash
+      # Invoked through bash rather than executed directly, so it works whether or not the
+      # file kept its executable bit in git.
+      run: bash "$GITHUB_ACTION_PATH/scripts/verify.sh"
+      env:
+        OTPBOX_INPUT_API_KEY: ${{ inputs.api-key }}
+        OTPBOX_INPUT_BASE_URL: ${{ inputs.base-url }}
+        OTPBOX_INPUT_MIN_REMAINING: ${{ inputs.min-remaining }}
