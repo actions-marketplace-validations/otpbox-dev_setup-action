@@ -122,6 +122,16 @@ else
 fi
 rm -f "$env_file" "$out_file" "$out_file.log" "$summary_file"
 
+# 9. GitHub evaluates ${{ ... }} anywhere in a manifest's descriptions and refuses to load the whole action if it
+#    names a context that isn't available there (secrets, env, ...). Only `value:` lines may use expressions.
+echo "== action.yml has no expressions in descriptions =="
+if grep -nE '^[[:space:]]*(description|name|author|default):.*${{' "$action_dir/action.yml"; then
+  echo "  FAIL: GitHub would refuse to load action.yml"
+  failures=$((failures + 1))
+else
+  echo "  PASS"
+fi
+
 echo
 if [ "$failures" -eq 0 ]; then
   echo "All local tests passed."

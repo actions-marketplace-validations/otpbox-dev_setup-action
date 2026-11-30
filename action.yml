@@ -7,7 +7,7 @@ branding:
 
 inputs:
   api-key:
-    description: 'Your OTPBox API key. Pass it from a secret, e.g. api-key: ${{ secrets.OTPBOX_KEY }} - never hardcode it in the workflow file.'
+    description: 'Your OTPBox API key. Pass it from a repository secret (for example one named OTPBOX_KEY) - never hardcode it in the workflow file.'
     required: true
   base-url:
     description: 'API origin override, for testing against a local or self-hosted OTPBox deployment.'

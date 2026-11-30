@@ -116,7 +116,7 @@ client = OtpBox()
 
 ## Versioning
 
-`@v1` always points at the latest `1.x` release. Pin an exact tag (`@v1.0.0`) or a commit SHA if you prefer.
+`@v1` always points at the latest `1.x` release. Pin an exact tag (`@v1.0.1`) or a commit SHA if you prefer.
 
 ## Development
 
